@@ -5,3 +5,7 @@ __pycache__/
 .vscode/
 frontend/.nicegui
 
+
+# Local databases (live data, never commit)
+*.db
+*.sqlite3
