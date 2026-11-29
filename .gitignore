@@ -9,3 +9,9 @@ frontend/.nicegui
 # Local databases (live data, never commit)
 *.db
 *.sqlite3
+
+# Secrets, logs and caches
+.env
+.env.*
+*.log
+.pytest_cache/

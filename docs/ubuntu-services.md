@@ -29,7 +29,7 @@ RestartSec=5
 WantedBy=default.target
 ```
 
-User services start at boot only when lingering is enabled (it is): `loginctl enable-linger $USER`.
+User services start at boot only when lingering is enabled: `loginctl enable-linger $USER`.
 
 ## Daily use
 

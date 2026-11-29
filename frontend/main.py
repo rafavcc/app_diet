@@ -1,5 +1,7 @@
 import datetime
 import os
+import secrets
+from pathlib import Path
 
 from nicegui import app, ui
 
@@ -186,12 +188,29 @@ def trends_route() -> None:
         trends_page()
 
 
+def _storage_secret() -> str:
+    """Signs the browser session cookie. Without FOOD_INTAKE_SECRET, one is generated once and reused."""
+    if secret := os.getenv("FOOD_INTAKE_SECRET"):
+        return secret
+    path = Path(__file__).resolve().parent / ".nicegui" / "storage_secret"
+    try:
+        if secret := path.read_text().strip():
+            return secret
+    except FileNotFoundError:
+        pass
+    path.parent.mkdir(exist_ok=True)
+    secret = secrets.token_hex(32)
+    with open(path, "w", opener=lambda p, flags: os.open(p, flags, 0o600)) as file:
+        file.write(secret)
+    return secret
+
+
 ui.run(
     title="Food Intake",
     # Localhost only: the app has no login. Set FOOD_INTAKE_HOST=0.0.0.0 to reach it from your phone.
     host=os.getenv("FOOD_INTAKE_HOST", "127.0.0.1"),
     port=8080,
     favicon="🍃",
-    storage_secret=os.getenv("FOOD_INTAKE_SECRET", "change-me"),
+    storage_secret=_storage_secret(),
     reconnect_timeout=10,
 )
