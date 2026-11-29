@@ -1,11 +1,6 @@
 import enum
 import datetime as dt
 
-from sqlalchemy import (
-    Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String,
-    CheckConstraint
-)
-
 from sqlalchemy.orm import relationship, mapped_column, Mapped
 from database import Base
 

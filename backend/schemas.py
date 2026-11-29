@@ -14,13 +14,20 @@ MAX_MACRO_SUM = 100.0
 
 FoodName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Macro_per_100g = Annotated[float, Field(ge=0, le=100, description="Macro value per 100g of food")]
-Grams = Annotated[float, Field(ge=0, description="Weight in grams")]
+Grams = Annotated[float, Field(gt=0, description="Weight in grams")]
 PositiveId = Annotated[int, Field(gt=0, description="Positive integer ID")]
 
 def validate_macro_sum(carb: float | None, prot : float | None, fats: float | None) -> None:
     total = (carb or 0) + (prot or 0) + (fats or 0)
     if total > MAX_MACRO_SUM:
         raise ValueError(f"Sum of macros must be less than or equal to {MAX_MACRO_SUM}.")
+
+
+def reject_null(value):
+    """Update fields may be left out, but the database columns do not accept null."""
+    if value is None:
+        raise ValueError("Field cannot be null.")
+    return value
 
 
 class FoodBase(BaseModel):
@@ -43,6 +50,8 @@ class FoodUpdate(FoodBase):
     prot_per_100g : Macro_per_100g | None = None
     fats_per_100g : Macro_per_100g | None = None
     is_favourite : bool | None = None
+
+    _no_nulls = field_validator("*", mode="before")(reject_null)
 
 class FavouriteUpdate(BaseModel):
     is_favourite : bool
@@ -78,6 +87,8 @@ class FoodEntryUpdate(BaseModel):
     grams : Grams | None = None
     food_id : PositiveId | None = None
     datetime : dt.datetime | None = None
+
+    _no_nulls = field_validator("*", mode="before")(reject_null)
 
 class FoodEntryOut(FoodEntryBase):
     id : int

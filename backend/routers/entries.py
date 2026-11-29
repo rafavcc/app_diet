@@ -53,7 +53,7 @@ def _with_macros(entry:FoodEntry) -> FoodEntryWithMacros:
         macros=MacroSummary(**macros_for(entry.food, entry.grams))
     )
 def _entries_select() -> Select[tuple[FoodEntry]]:
-    return select(FoodEntry).options(joinedload(FoodEntry.food)).order_by(FoodEntry.datetime.desc())
+    return select(FoodEntry).options(joinedload(FoodEntry.food))
 
 def _get_or_404(db:Session, entry_id:int) -> FoodEntry:
     entry = db.scalars(_entries_select().where(FoodEntry.id == entry_id)).first()
@@ -175,27 +175,27 @@ def copy_day(db: DbSession, body: CopyDayIn):
         target_start, target_end = _day_bounds(body.target_date)
         delete_stmt = delete(FoodEntry).where(FoodEntry.datetime.between(target_start, target_end))
         if body.meal_types:
-            delete_stmt = delete_stmt.where(FoodEntry.meal_type._in(body.meal_types))
+            delete_stmt = delete_stmt.where(FoodEntry.meal_type.in_(body.meal_types))
         replaced = db.execute(
-            delete_stmt.execute_options(synchronize_session=False)
+            delete_stmt.execution_options(synchronize_session=False)
         ).rowcount
 
-        for entry in source_entries:
-            db.add(
-                FoodEntry(
-                    meal_type=entry.meal_type,
-                    grams = entry.grams,
-                    food_id = entry.food_id,
-                    datetime=datetime.combine(body.target_date, entry.datetime.time())
-                )
+    for entry in source_entries:
+        db.add(
+            FoodEntry(
+                meal_type=entry.meal_type,
+                grams = entry.grams,
+                food_id = entry.food_id,
+                datetime=datetime.combine(body.target_date, entry.datetime.time())
             )
-        _commit(db)
-        return CopyDayOut(
-            copied=len(source_entries),
-            replaced=replaced,
-            source_date = body.source_date,
-            target_date = body.target_date
         )
+    _commit(db)
+    return CopyDayOut(
+        copied=len(source_entries),
+        replaced=replaced,
+        source_date = body.source_date,
+        target_date = body.target_date
+    )
 
 @router.get("/{entry_id}", response_model = FoodEntryOut)
 def get_entry(db: DbSession, entry_id : int):
@@ -211,7 +211,7 @@ def update_entry(db: DbSession, entry_id: int, body: FoodEntryUpdate):
 
     changes = body.model_dump(exclude_unset=True)
     if "food_id" in changes and db.get(Food, changes["food_id"]) is None:
-        raise HTTPException(status_code=404, datail="Food not found")
+        raise HTTPException(status_code=404, detail="Food not found")
     
     for field, value in changes.items():
         setattr(entry, field, value)
@@ -220,7 +220,7 @@ def update_entry(db: DbSession, entry_id: int, body: FoodEntryUpdate):
     return _to_out(entry)
                    
 @router.delete("/{entry_id}", status_code = 204)
-def delele_entry(db: DbSession, entry_id = int):
+def delete_entry(db: DbSession, entry_id: int):
     entry = _get_or_404(db, entry_id)
     db.delete(entry)
     _commit(db)

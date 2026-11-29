@@ -32,7 +32,7 @@ def list_foods(
         db: DbSession,
         name : str | None = None,
         favourites_only: bool = False,
-        sort : Literal["name", "carbs", "protein", " fats"] = "name",
+        sort : Literal["name", "carbs", "protein", "fats"] = "name",
         limit: Annotated[int, Query(ge=1, le=settings.max_page_size)] = settings.default_page_size,
         offset: Annotated[int, Query(ge=0)] = 0
 ):
